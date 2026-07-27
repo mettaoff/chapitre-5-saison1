@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Launcher Stellar</title>
+    <style>
+        :root {
+            --bg-dark: #0f1322;
+            --bg-sidebar: #0a0d18;
+            --bg-card: rgba(255, 255, 255, 0.05);
+            --bg-card-hover: rgba(255, 255, 255, 0.1);
+            --text-main: #ffffff;
+            --text-muted: #a0a5b5;
+            --accent-blue: #3b82f6;
+        }
+
+        * {
+            margin: 0; padding: 0; box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        #auth-modal {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(135deg, #0f1322 0%, #1b2755 50%, #3a1c5e 100%);
+            display: flex; justify-content: center; align-items: center; z-index: 9999;
+        }
+
+        .auth-card {
+            width: 400px; background: rgba(15, 19, 34, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 16px; padding: 40px;
+            display: flex; flex-direction: column; gap: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+        }
+
+        .auth-card h2 { font-size: 24px; font-weight: 700; text-align: center; color: white; }
+        .auth-card p { font-size: 13px; color: var(--text-muted); text-align: center; margin-top: -10px; }
+        .auth-input-group { display: flex; flex-direction: column; gap: 8px; }
+        .auth-input-group label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+        .auth-input-group input, .auth-input-group select {
+            background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px; padding: 12px 15px; color: white; font-size: 14px; outline: none;
+        }
+        .auth-btn {
+            background-color: var(--accent-blue); color: white; border: none;
+            padding: 12px; border-radius: 8px; font-weight: 600; cursor: pointer; margin-top: 5px;
+        }
+        .auth-btn:hover { opacity: 0.9; }
+
+        .auth-switch-text {
+            text-align: center; font-size: 12px; color: var(--text-muted); cursor: pointer; margin-top: 5px;
+        }
+        .auth-switch-text span { color: var(--accent-blue); font-weight: 600; }
+        .auth-switch-text span:hover { text-decoration: underline; }
+
+        .sidebar {
+            width: 80px; background-color: var(--bg-sidebar);
+            display: flex; flex-direction: column; align-items: center;
+            padding: 20px 0; border-right: 1px solid rgba(255, 255, 255, 0.05); z-index: 10;
+            flex-shrink: 0;
+        }
+
+        .logo { font-size: 24px; margin-bottom: 40px; color: var(--text-main); }
+        .nav-links { list-style: none; width: 100%; display: flex; flex-direction: column; gap: 15px; }
+        .nav-links li {
+            display: flex; flex-direction: column; align-items: center;
+            color: var(--text-muted); font-size: 11px; cursor: pointer; padding: 15px 0;
+            position: relative;
+        }
+
+        .nav-links li .icon { font-size: 20px; margin-bottom: 5px; }
+        .nav-links li:hover, .nav-links li.active { color: var(--text-main); background-color: var(--bg-card); }
+
+        .nav-links li.active::before {
+            content: ''; position: absolute; left: 0; top: 10%; height: 80%; width: 3px;
+            background-color: var(--text-main); border-radius: 0 4px 4px 0;
+        }
+
+        .user-profile {
+            margin-top: auto; width: 45px; height: 45px;
+            background: linear-gradient(135deg, #ff007f, #7f00ff); border-radius: 10px; cursor: pointer;
+            border: 2px solid rgba(255, 255, 255, 0.2); display: flex; justify-content: center; align-items: center;
+            font-weight: bold; font-size: 14px; color: white; overflow: hidden;
+        }
+        .user-profile img { width: 100%; height: 100%; object-fit: cover; }
+        .user-profile:hover { border-color: rgba(255, 255, 255, 0.6); }
+
+        .main-content { 
+            flex: 1; 
+            height: 100%;
+            position: relative; 
+            background-color: #15112e; 
+            overflow-y: auto;
+        }
+
+        .view { display: none; height: 100%; width: 100%; flex-direction: column; }
+        .view.active-view { display: flex; }
+
+        .hero {
+            height: 50vh; position: relative; padding: 40px;
+            display: flex; justify-content: space-between; align-items: flex-end;
+            background: linear-gradient(to right, rgba(15, 19, 34, 0.9) 0%, rgba(15, 19, 34, 0.5) 70%, transparent 100%), #2a3a7a;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .hero-info { margin-bottom: auto; }
+        .hero-info h1 { font-size: 48px; font-weight: 800; margin-bottom: 5px; }
+        .hero-info p { color: var(--text-muted); font-size: 14px; }
+
+        .hero-card {
+            width: 300px; height: 180px;
+            background: rgba(0, 0, 0, 0.5); border-radius: 12px; padding: 20px;
+            display: flex; flex-direction: column; justify-content: flex-end;
+            border: 1px solid rgba(255, 255, 255, 0.1); cursor: pointer;
+        }
+        .hero-card:hover { border-color: rgba(255, 255, 255, 0.3); }
+        .hero-card h3 { font-size: 16px; margin-bottom: 5px; }
+        .hero-card span { font-size: 12px; color: var(--text-muted); }
+
+        .lower-section { padding: 20px 40px; display: flex; flex-direction: column; gap: 20px; }
+        .cards-row { display: flex; gap: 20px; }
+        .action-card {
+            flex: 1; background: var(--bg-card); border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 10px; padding: 20px; position: relative; cursor: pointer;
+            min-height: 100px; display: flex; flex-direction: column; justify-content: center;
+        }
+        .action-card:hover { background: var(--bg-card-hover); }
+        .badge { position: absolute; top: -10px; left: 20px; background: white; color: black; font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 12px; }
+        .action-card h4 { font-size: 18px; margin-bottom: 2px; }
+        .action-card p { font-size: 12px; color: var(--text-muted); }
+
+        .news-list { display: flex; flex-direction: column; gap: 10px; }
+        .news-header { font-size: 11px; color: var(--text-muted); font-weight: bold; margin-top: 10px; }
+        .news-item { background: var(--bg-card); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 8px; padding: 15px 20px; cursor: pointer; }
+        .news-item:hover { background: var(--bg-card-hover); }
+        .news-item h4 { font-size: 16px; margin-bottom: 2px; }
+        .news-item p { font-size: 12px; color: var(--text-muted); }
+        .view-more { text-align: center; font-size: 11px; color: var(--text-muted); padding: 10px 0; cursor: pointer; background: var(--bg-card); border-radius: 8px; }
+        .view-more:hover { background: var(--bg-card-hover); color: white;}
+
+        #view-library { padding: 40px; position: relative; }
+        .library-header { margin-bottom: 30px; }
+        .library-header h1 { font-size: 28px; font-weight: 700; margin-bottom: 5px; }
+        .library-header p { color: var(--text-muted); font-size: 14px; }
+        .library-content { display: flex; flex-wrap: wrap; gap: 20px; }
+        .library-empty-state {
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            text-align: center; margin-top: 15vh; width: 100%; color: var(--text-muted);
+        }
+        .library-empty-state h2 { font-size: 22px; font-weight: 600; margin-bottom: 8px; }
+        .library-empty-state p { font-size: 14px; }
+
+        .game-card {
+            position: relative; width: 220px; height: 310px; border-radius: 12px;
+            overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 20px;
+            background-color: #1f294a;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .game-card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.1) 100%); z-index: 1;
+        }
+        .game-card-content { display: flex; flex-direction: column; gap: 12px; width: 100%; position: relative; z-index: 2;}
+        .game-info h3 { font-size: 18px; margin-bottom: 2px; color: white; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .game-info p { font-size: 12px; color: var(--text-muted); }
+        .launch-btn {
+            background-color: var(--accent-blue); color: white; border: none;
+            padding: 10px; border-radius: 6px; font-weight: 600; cursor: pointer; width: 100%;
+        }
+        .launch-btn:hover { opacity: 0.9; }
+        .add-btn {
+            position: absolute; bottom: 30px; right: 30px; width: 45px; height: 45px;
+            border-radius: 10px; background-color: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white; font-size: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center; z-index: 20;
+        }
+        .add-btn:hover { background-color: rgba(255, 255, 255, 0.15); }
+
+        #view-events { padding: 40px; position: relative; }
+        .events-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .create-cup-btn {
+            background-color: var(--accent-blue); color: white; border: none;
+            padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px;
+        }
+        .create-cup-btn:hover { opacity: 0.9; }
+        .cups-container { display: flex; flex-wrap: wrap; gap: 20px; }
+        
+        .cup-card {
+            position: relative; width: 220px; height: 310px; border-radius: 12px;
+            overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 20px;
+            background-size: cover; background-position: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .cup-card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.2) 60%, transparent 100%); z-index: 1;
+        }
+        .cup-card-content { display: flex; flex-direction: column; gap: 10px; width: 100%; position: relative; z-index: 2; }
+        .cup-info h3 { font-size: 18px; margin-bottom: 2px; color: white; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .cup-info p { font-size: 11px; color: var(--text-muted); }
+        .cup-action-btn {
+            background-color: rgba(255, 255, 255, 0.15); color: white; border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 8px; border-radius: 6px; font-weight: 600; cursor: pointer; width: 100%; text-align: center; font-size: 12px;
+        }
+        .cup-action-btn:hover { background-color: rgba(255, 255, 255, 0.3); }
+
+        #create-cup-modal, #cup-details-modal {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0, 0, 0, 0.7); display: none; justify-content: center; align-items: center; z-index: 10000;
+        }
+        .cup-modal-content {
+            width: 480px; background: #161b33; border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 16px; padding: 30px; display: flex; flex-direction: column; gap: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5); color: white; max-height: 90vh; overflow-y: auto;
+        }
+        .cup-modal-header { display: flex; justify-content: space-between; align-items: center; }
+        .cup-modal-header h2 { font-size: 20px; font-weight: 700; }
+        .close-modal-btn { background: none; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; }
+        .close-modal-btn:hover { color: white; }
+
+        .file-select-btn {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.15);
+            color: white; padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 600;
+            cursor: pointer; text-align: center; display: block; width: 100%;
+        }
+        .file-select-btn:hover { background: rgba(255, 255, 255, 0.1); }
+        #selected-file-name { font-size: 12px; color: var(--text-muted); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        
+        .scoring-box {
+            background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px; padding: 15px; display: flex; flex-direction: column; gap: 8px;
+        }
+        .scoring-box h4 { font-size: 13px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 2px; }
+        
+        .leaderboard-section { display: flex; flex-direction: column; gap: 10px; margin-top: 5px; }
+        .leaderboard-header-row { display: flex; justify-content: space-between; align-items: center; }
+        .leaderboard-header-row h4 { font-size: 13px; text-transform: uppercase; color: var(--text-muted); }
+        
+        .add-participant-row { display: flex; gap: 8px; }
+        .add-participant-row input { flex: 1; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 8px 10px; color: white; font-size: 13px; outline: none; }
+        .add-participant-row button { background: var(--accent-blue); color: white; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 13px; }
+        
+        .participants-list { max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+        .participant-row { background: rgba(255, 255, 255, 0.03); padding: 10px 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; border: 1px solid rgba(255,255,255,0.04); }
+        .participant-info { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+        .participant-rank { font-size: 12px; color: var(--text-muted); width: 20px; }
+        .participant-score-controls { display: flex; align-items: center; gap: 8px; }
+        .score-badge { background: rgba(59, 130, 246, 0.2); color: var(--accent-blue); padding: 4px 10px; border-radius: 6px; font-weight: bold; font-size: 13px; }
+        .score-btn { background: rgba(255,255,255,0.1); border: none; color: white; width: 26px; height: 26px; border-radius: 4px; cursor: pointer; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+        .score-btn:hover { background: rgba(255,255,255,0.2); }
+
+        #view-settings { padding: 40px; }
+        .settings-container { display: flex; gap: 30px; margin-top: 20px; height: calc(100% - 100px); }
+        .settings-sidebar { width: 250px; background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+        .settings-section-title { font-size: 11px; color: var(--text-muted); font-weight: bold; margin-top: 10px; margin-bottom: 5px; text-transform: uppercase; }
+        .settings-nav-item { padding: 12px 15px; border-radius: 8px; color: var(--text-muted); cursor: pointer; font-size: 14px; font-weight: 500; }
+        .settings-nav-item:hover { background: var(--bg-card); color: white; }
+        .settings-nav-item.active { background: var(--bg-card-hover); color: white; border-left: 3px solid var(--accent-blue); }
+
+        .settings-content-pane { flex: 1; background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 12px; padding: 30px; display: flex; flex-direction: column; justify-content: space-between; position: relative; }
+        .settings-pane { display: none; flex-direction: column; gap: 20px; }
+        .settings-pane.active-pane { display: flex; }
+        .settings-info-box h2 { font-size: 24px; font-weight: 700; margin-bottom: 5px; }
+        .settings-info-box p { font-size: 14px; color: var(--text-muted); }
+        
+        .themes-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 15px; max-width: 750px;
+        }
+        .theme-card {
+            background: var(--bg-card); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px;
+            padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; transition: all 0.2s;
+        }
+        .theme-card:hover { border-color: rgba(255, 255, 255, 0.3); background: var(--bg-card-hover); transform: translateY(-2px); }
+        .theme-card.active-theme { border-color: var(--accent-blue); background: rgba(59, 130, 246, 0.1); box-shadow: 0 0 10px rgba(59, 130, 246, 0.3); }
+        .theme-preview { width: 100%; height: 60px; border-radius: 6px; }
+        .theme-name { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+        .theme-card.active-theme .theme-name { color: white; }
+
+        .reset-theme-btn {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.15);
+            color: white; padding: 8px 16px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 15px; width: fit-content;
+        }
+        .reset-theme-btn:hover { background: rgba(255, 255, 255, 0.1); }
+
+        .account-card-box {
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px; padding: 15px 20px; width: 100%;
+        }
+        .account-left { display: flex; align-items: center; gap: 15px; }
+        .account-avatar { width: 50px; height: 50px; border-radius: 8px; object-fit: cover; background: #2a3a7a; }
+        .account-details h3 { font-size: 18px; font-weight: 700; color: white; display: flex; align-items: center; gap: 8px; }
+        .account-details p { font-size: 12px; color: var(--text-muted); margin-top: 2px; font-family: monospace; }
+        .edit-icon-btn {
+            background: rgba(255, 255, 255, 0.1); border: none; width: 24px; height: 24px;
+            border-radius: 6px; color: white; cursor: pointer; display: inline-flex;
+            justify-content: center; align-items: center; font-size: 12px;
+        }
+        .edit-icon-btn:hover { background: rgba(255, 255, 255, 0.2); }
+
+        .sign-out-btn {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.15);
+            color: white; padding: 10px 20px; border-radius: 8px; font-size: 13px; font-weight: 600;
+            cursor: pointer; display: flex; align-items: center; gap: 8px;
+        }
+        .sign-out-btn:hover { background: rgba(255, 255, 255, 0.1); }
+
+        .settings-footer { display: flex; gap: 15px; margin-top: auto; }
+        .support-btn { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); padding: 12px 20px; border-radius: 8px; color: white; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+        .support-btn:hover { background: rgba(255, 255, 255, 0.1); }
+
+        .icon-home::before { content: "🏠"; }
+        .icon-lib::before { content: "📚"; }
+        .icon-events::before { content: "🏆"; }
+        .icon-shop::before { content: "🛒"; }
+        .icon-star::before { content: "⭐"; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-modal">
+        <div class="auth-card">
+            <h2 id="auth-title">Créer un compte</h2>
+            <p id="auth-subtitle">Créez votre profil pour commencer</p>
+            
+            <div class="auth-input-group">
+                <label for="username-input">Nom d'utilisateur / Pseudo</label>
+                <input type="text" id="username-input" placeholder="Ex: Gamer99">
+            </div>
+            <div class="auth-input-group">
+                <label for="password-input">Mot de passe</label>
+                <input type="password" id="password-input" placeholder="••••••••">
+            </div>
+
+            <button class="auth-btn" id="auth-action-btn">Créer mon compte</button>
+            
+            <div class="auth-switch-text" id="auth-switch-mode">
+                Déjà un compte ? <span id="switch-mode-link">Se connecter</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal pour créer une Cup -->
+    <div id="create-cup-modal">
+        <div class="cup-modal-content">
+            <div class="cup-modal-header">
+                <h2>Créer une Cup</h2>
+                <button class="close-modal-btn" id="close-create-modal">&times;</button>
+            </div>
+            <div class="auth-input-group">
+                <label for="input-cup-name">Nom de la Cup</label>
+                <input type="text" id="input-cup-name" placeholder="Ex: Solo Cash Cup">
+            </div>
+            <div class="auth-input-group">
+                <label>Image de la Cup</label>
+                <button type="button" class="file-select-btn" id="trigger-file-btn">📁 Choisir une image...</button>
+                <input type="file" id="cup-image-file" accept="image/*" style="display: none;">
+                <span id="selected-file-name">Aucune image sélectionnée</span>
+            </div>
+            <div class="auth-input-group">
+                <label for="input-cup-time">Date et Heure</label>
+                <input type="datetime-local" id="input-cup-time">
+            </div>
+            <div class="auth-input-group">
+                <label for="input-cup-duration">Durée</label>
+                <select id="input-cup-duration">
+                    <option value="1 heure">1 heure</option>
+                    <option value="2 heures">2 heures</option>
+                    <option value="3 heures">3 heures</option>
+                    <option value="4 heures">4 heures</option>
+                </select>
+            </div>
+            <button class="auth-btn" id="confirm-create-cup">Créer la Cup</button>
+        </div>
+    </div>
+
+    <!-- Modal pour afficher les détails et le Leaderboard de la Cup -->
+    <div id="cup-details-modal">
+        <div class="cup-modal-content">
+            <div class="cup-modal-header">
+                <h2 id="modal-cup-title">Nom de la Cup</h2>
+                <button class="close-modal-btn" id="close-cup-modal">&times;</button>
+            </div>
+
+            <div class="leaderboard-section">
+                <div class="leaderboard-header-row">
+                    <h4>🏆 Leaderboard (Classement)</h4>
+                </div>
+                <div class="add-participant-row">
+                    <input type="text" id="new-participant-input" placeholder="Ajouter un joueur...">
+                    <button id="add-participant-btn">+ Ajouter</button>
+                </div>
+                <div class="participants-list" id="modal-participants-list">
+                    <!-- Rempli dynamiquement -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="sidebar">
+        <div class="logo">
+            <span class="icon-star"></span>
+        </div>
+        <ul class="nav-links">
+            <li class="active" onclick="switchView('view-home', this)"><span class="icon-home icon"></span> Home</li>
+            <li onclick="switchView('view-library', this)"><span class="icon-lib icon"></span> Library</li>
+            <li onclick="switchView('view-events', this)"><span class="icon-events icon"></span> Events</li>
+            <li onclick="switchView('view-shop', this)"><span class="icon-shop icon"></span> Shop</li>
+        </ul>
+        <div class="user-profile" id="open-settings-btn" onclick="switchView('view-settings', null)">
+            <span id="profile-initial">N</span>
+        </div>
+    </nav>
+
+    <main class="main-content">
+
+        <div id="view-home" class="view active-view">
+            <header class="hero">
+                <div class="hero-info">
+                    <h1>Hey, <span id="display-username">Nolan</span>!</h1>
+                    <p>833 players online</p>
+                </div>
+                <div class="hero-card">
+                    <h3>What region would you like next?</h3>
+                    <span>Vote now &gt;</span>
+                </div>
+            </header>
+
+            <section class="lower-section">
+                <div class="cards-row">
+                    <div class="action-card">
+                        <span class="badge">New poll!</span>
+                        <h4>Polls</h4>
+                        <p>Share your opinion!</p>
+                    </div>
+                    <div class="action-card">
+                        <h4>Donate to Stellar</h4>
+                        <p>Get exclusive perks!</p>
+                    </div>
+                </div>
+
+                <div class="news-list">
+                    <div class="news-header">LATEST NEWS</div>
+                    <div class="news-item">
+                        <h4>Community Shops & Quality of Life</h4>
+                        <p>Community shops, new themes, and quality-of-life improvements are now available!</p>
+                    </div>
+                    <div class="news-item">
+                        <h4>CUSTOMIZE YOUR MAYA</h4>
+                        <p>Maya's customization vault has opened!</p>
+                    </div>
+                    <div class="view-more">
+                        View more news &gt;
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div id="view-library" class="view">
+            <div class="library-header">
+                <h1>Library</h1>
+                <p>Launch and configure your Stellar installations!</p>
+            </div>
+
+            <div id="library-container" class="library-content">
+                <div id="empty-state" class="library-empty-state">
+                    <h2>No builds...yet</h2>
+                    <p>Import a local project to add it to your library.</p>
+                </div>
+            </div>
+
+            <input type="file" id="file-input" style="display: none;">
+            <button class="add-btn" id="add-game-btn">+</button>
+        </div>
+
+        <div id="view-events" class="view">
+            <div class="events-header" style="padding: 40px 40px 0 40px;">
+                <div>
+                    <h1>Events & Cups</h1>
+                    <p style="color: var(--text-muted); font-size: 14px;">Organize and manage your custom tournaments!</p>
+                </div>
+                <button class="create-cup-btn" id="open-create-cup-modal">➕ Create Cup</button>
+            </div>
+            <div style="padding: 20px 40px;">
+                <div id="cups-container" class="cups-container">
+                    <div id="empty-cups-state" style="color: var(--text-muted); font-size: 14px;">
+                        Aucune cup organisée pour le moment. Cliquez sur "Create Cup" pour en ajouter une !
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-shop" class="view">
+            <div style="padding: 40px;"><h1>Shop (En construction)</h1></div>
+        </div>
+
+        <div id="view-settings" class="view">
+            <div class="library-header" style="margin-bottom: 10px;">
+                <h1>Settings</h1>
+                <p>Configure launcher & build options</p>
+            </div>
+            
+            <div class="settings-container">
+                <div class="settings-sidebar">
+                    <div class="settings-section-title">Launcher</div>
+                    <div class="settings-nav-item" onclick="switchSettingsPane('pane-info', this)">Information</div>
+                    <div class="settings-nav-item" onclick="switchSettingsPane('pane-appearance', this)">Appearance</div>
+                    
+                    <div class="settings-section-title">Profile</div>
+                    <div class="settings-nav-item active" onclick="switchSettingsPane('pane-account', this)">Account</div>
+                </div>
+
+                <div class="settings-content-pane">
+                    <div id="pane-info" class="settings-pane">
+                        <div class="settings-info-box">
+                            <h2>Stellar</h2>
+                            <p>Stellar v2.0.7</p>
+                            <p style="margin-top: 10px; font-size: 12px; color: var(--text-muted);">Launcher made with ❤️ by andrew, abstract, and criador_mods</p>
+                        </div>
+                    </div>
+
+                    <div id="pane-appearance" class="settings-pane">
+                        <div class="settings-info-box">
+                            <h2>Appearance</h2>
+                            <p>Customize the appearance of the Stellar Launcher.</p>
+                        </div>
+
+                        <div class="themes-grid">
+                            <div class="theme-card active-theme" onclick="setTheme('default', '#0f1322', '#15112e', this)">
+                                <div class="theme-preview" style="background: radial-gradient(circle, #2a3a7a 0%, #0f1322 100%);"></div>
+                                <span class="theme-name">Default</span>
+                            </div>
+                            <div class="theme-card" onclick="setTheme('void', '#05050a', '#0a0a14', this)">
+                                <div class="theme-preview" style="background: radial-gradient(circle, #1a1a2e 0%, #05050a 100%);"></div>
+                                <span class="theme-name">Void</span>
+                            </div>
+                            <div class="theme-card" onclick="setTheme('ember', '#1a0f0a', '#291810', this)">
+                                <div class="theme-preview" style="background: radial-gradient(circle, #7a3a1a 0%, #1a0f0a 100%);"></div>
+                                <span class="theme-name">Ember</span>
+                            </div>
+                            <div class="theme-card" onclick="setTheme('frost', '#0a1322', '#11223b', this)">
+                                <div class="theme-preview" style="background: radial-gradient(circle, #1a5c7a 0%, #0a1322 100%);"></div>
+                                <span class="theme-name">Frost</span>
+                            </div>
+                            <div class="theme-card" onclick="setTheme('jade', '#0a1f12', '#10331e', this)">
+                                <div class="theme-preview" style="background: radial-gradient(circle, #1a7a3a 0%, #0a1f12 100%);"></div>
+                                <span class="theme-name">Jade</span>
+                            </div>
+                            <div class="theme-card" onclick="setTheme('bud', '#150a22', '#23103b', this)">
+                                <div class="theme-preview" style="background: radial-gradient(circle, #4a1a7a 0%, #150a22 100%);"></div>
+                                <span class="theme-name">Bud</span>
+                            </div>
+                            <div class="theme-card" onclick="setTheme('rose', '#220a15', '#381023', this)">
+                                <div class="theme-preview" style="background: radial-gradient(circle, #7a1a4a 0%, #220a15 100%);"></div>
+                                <span class="theme-name">Rose</span>
+                            </div>
+                            <div class="theme-card" onclick="setTheme('noir', '#0f0f0f', '#1c1c1c', this)">
+                                <div class="theme-preview" style="background: radial-gradient(circle, #3a3a3a 0%, #0f0f0f 100%);"></div>
+                                <span class="theme-name">Noir</span>
+                            </div>
+                        </div>
+
+                        <button class="reset-theme-btn" onclick="resetTheme()">🔄 Reset Theme</button>
+                    </div>
+
+                    <div id="pane-account" class="settings-pane active-pane">
+                        <div class="settings-info-box" style="margin-bottom: 20px;">
+                            <h2>Account Profile</h2>
+                            <p>Manage your account settings and connected profile.</p>
+                        </div>
+
+                        <div class="account-card-box">
+                            <div class="account-left">
+                                <div class="account-avatar" id="account-avatar-box">
+                                    <span id="account-avatar-initial" style="display:flex;width:100%;height:100%;justify-content:center;align-items:center;font-weight:bold;color:white;font-size:18px;">N</span>
+                                </div>
+                                <div class="account-details">
+                                    <h3 id="account-username-display">Nolan <button class="edit-icon-btn" id="edit-username-btn" title="Modifier le pseudo">✏️</button></h3>
+                                    <p id="account-id-display">cdf77a49f6604ccda8fba010892768ed</p>
+                                </div>
+                            </div>
+                            <button class="sign-out-btn" id="sign-out-btn">Sign Out 🚪</button>
+                        </div>
+                    </div>
+
+                    <div class="settings-footer">
+                        <button class="support-btn">Discord Server 💬</button>
+                        <button class="support-btn">Check for updates 🔄</button>
+                        <button class="support-btn">Report a Problem ⚠️</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        var authModal = document.getElementById('auth-modal');
+        var authTitle = document.getElementById('auth-title');
+        var authSubtitle = document.getElementById('auth-subtitle');
+        var usernameInput = document.getElementById('username-input');
+        var passwordInput = document.getElementById('password-input');
+        var authActionBtn = document.getElementById('auth-action-btn');
+        var authSwitchMode = document.getElementById('auth-switch-mode');
+        var switchModeLink = document.getElementById('switch-mode-link');
+
+        var displayUsername = document.getElementById('display-username');
+        var profileInitial = document.getElementById('profile-initial');
+        var accountUsernameDisplay = document.getElementById('account-username-display');
+        var accountAvatarInitial = document.getElementById('account-avatar-initial');
+        var accountIdDisplay = document.getElementById('account-id-display');
+        var signOutBtn = document.getElementById('sign-out-btn');
+
+        var isLoginMode = false;
+
+        function getOrCreateUserId() {
+            let id = localStorage.getItem('stellar_userid');
+            if (!id) {
+                id = 'cdf77a49f6604ccda8fba' + Math.random().toString(16).substring(2, 10);
+                localStorage.setItem('stellar_userid', id);
+            }
+            return id;
+        }
+
+        var savedUser = localStorage.getItem('stellar_username');
+        if (savedUser) {
+            authModal.style.display = 'none';
+            updateUserInterface(savedUser);
+        }
+
+        function updateUserInterface(username) {
+            displayUsername.textContent = username;
+            profileInitial.textContent = username.charAt(0).toUpperCase();
+            accountAvatarInitial.textContent = username.charAt(0).toUpperCase();
+            
+            accountUsernameDisplay.innerHTML = username + ' <button class="edit-icon-btn" id="edit-username-btn" title="Modifier le pseudo">✏️</button>';
+            
+            document.getElementById('edit-username-btn').onclick = function() {
+                var newName = prompt("Modifier votre pseudo :", username);
+                if (newName && newName.trim() !== "") {
+                    localStorage.setItem('stellar_username', newName.trim());
+                    updateUserInterface(newName.trim());
+                }
+            };
+
+            accountIdDisplay.textContent = getOrCreateUserId();
+        }
+
+        switchModeLink.onclick = function() {
+            isLoginMode = !isLoginMode;
+            if (isLoginMode) {
+                authTitle.textContent = "Connexion";
+                authSubtitle.textContent = "Connectez-vous à votre compte existant";
+                authActionBtn.textContent = "Se connecter";
+                authSwitchMode.innerHTML = "Pas encore de compte ? <span id='switch-mode-link'>Créer un compte</span>";
+            } else {
+                authTitle.textContent = "Créer un compte";
+                authSubtitle.textContent = "Créez votre profil pour commencer";
+                authActionBtn.textContent = "Créer mon compte";
+                authSwitchMode.innerHTML = "Déjà un compte ? <span id='switch-mode-link'>Se connecter</span>";
+            }
+            document.getElementById('switch-mode-link').onclick = arguments.callee;
+        };
+
+        authActionBtn.onclick = function() {
+            var username = usernameInput.value.trim();
+            var password = passwordInput.value.trim();
+
+            if (username === "") {
+                alert("Veuillez entrer un pseudo valide !");
+                return;
+            }
+            if (password === "") {
+                alert("Veuillez entrer un mot de passe !");
+                return;
+            }
+
+            if (isLoginMode) {
+                var storedUser = localStorage.getItem('stellar_username');
+                var storedPass = localStorage.getItem('stellar_password');
+
+                if (username === storedUser && password === storedPass) {
+                    authModal.style.display = 'none';
+                    updateUserInterface(username);
+                } else {
+                    alert("Nom d'utilisateur ou mot de passe incorrect, ou aucun compte enregistré sur cet appareil.");
+                }
+            } else {
+                localStorage.setItem('stellar_username', username);
+                localStorage.setItem('stellar_password', password);
+                updateUserInterface(username);
+                authModal.style.display = 'none';
+            }
+        };
+
+        signOutBtn.onclick = function() {
+            authModal.style.display = 'flex';
+            usernameInput.value = '';
+            passwordInput.value = '';
+            isLoginMode = true;
+            authTitle.textContent = "Connexion";
+            authSubtitle.textContent = "Connectez-vous à votre compte existant";
+            authActionBtn.textContent = "Se connecter";
+            authSwitchMode.innerHTML = "Pas encore de compte ? <span id='switch-mode-link'>Créer un compte</span>";
+            document.getElementById('switch-mode-link').onclick = switchModeLink.onclick;
+        };
+
+        function switchView(targetId, element) {
+            if (element !== null) {
+                var menuItems = document.querySelectorAll('.nav-links li');
+                for (var j = 0; j < menuItems.length; j++) {
+                    menuItems[j].className = menuItems[j].className.replace(' active', '');
+                }
+                element.className += ' active';
+            } else {
+                var menuItems = document.querySelectorAll('.nav-links li');
+                for (var j = 0; j < menuItems.length; j++) {
+                    menuItems[j].className = menuItems[j].className.replace(' active', '');
+                }
+            }
+
+            var views = document.querySelectorAll('.view');
+            for (var k = 0; k < views.length; k++) {
+                views[k].className = views[k].className.replace(' active-view', '');
+            }
+
+            var targetView = document.getElementById(targetId);
+            if (targetView) {
+                targetView.className += ' active-view';
+            }
+        }
+
+        function switchSettingsPane(paneId, element) {
+            var navItems = document.querySelectorAll('.settings-nav-item');
+            for (var j = 0; j < navItems.length; j++) {
+                navItems[j].className = navItems[j].className.replace(' active', '');
+            }
+            element.className += ' active';
+
+            var panes = document.querySelectorAll('.settings-pane');
+            for (var k = 0; k < panes.length; k++) {
+                panes[k].className = panes[k].className.replace(' active-pane', '');
+            }
+
+            var targetPane = document.getElementById(paneId);
+            if (targetPane) {
+                targetPane.className += ' active-pane';
+            }
+        }
+
+        function setTheme(themeName, colorHex, mainContentHex, element) {
+            document.documentElement.style.setProperty('--bg-dark', colorHex);
+            document.querySelector('.main-content').style.backgroundColor = mainContentHex;
+            
+            var cards = document.querySelectorAll('.theme-card');
+            for (var i = 0; i < cards.length; i++) {
+                cards[i].className = cards[i].className.replace(' active-theme', '');
+            }
+            if (element) {
+                element.className += ' active-theme';
+            }
+            localStorage.setItem('stellar_theme', themeName);
+            localStorage.setItem('stellar_color', colorHex);
+            localStorage.setItem('stellar_main_color', mainContentHex);
+        }
+
+        function resetTheme() {
+            setTheme('default', '#0f1322', '#15112e', document.querySelector('.theme-card'));
+        }
+
+        window.onload = function() {
+            var savedColor = localStorage.getItem('stellar_color');
+            var savedMainColor = localStorage.getItem('stellar_main_color');
+            var savedName = localStorage.getItem('stellar_theme');
+            if (savedColor && savedName) {
+                document.documentElement.style.setProperty('--bg-dark', savedColor);
+                if (savedMainColor) {
+                    document.querySelector('.main-content').style.backgroundColor = savedMainColor;
+                }
+                var cards = document.querySelectorAll('.theme-card');
+                for (var i = 0; i < cards.length; i++) {
+                    if (cards[i].querySelector('.theme-name').textContent.toLowerCase() === savedName) {
+                        cards[i].className += ' active-theme';
+                    } else {
+                        cards[i].className = cards[i].className.replace(' active-theme', '');
+                    }
+                }
+            }
+        };
+
+        var addBtn = document.getElementById('add-game-btn');
+        var fileInput = document.getElementById('file-input');
+        var libraryContainer = document.getElementById('library-container');
+        var emptyState = document.getElementById('empty-state');
+
+        addBtn.onclick = function() {
+            fileInput.click();
+        };
+
+        fileInput.onchange = function(event) {
+            var file = event.target.files[0];
+            if (file) {
+                if (emptyState) {
+                    emptyState.remove();
+                }
+
+                var gameName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
+
+                var gameCard = document.createElement('div');
+                gameCard.className = 'game-card';
+                gameCard.innerHTML = 
+                    '<div class="game-card-content">' +
+                        '<div class="game-info">' +
+                            '<h3>' + gameName + '</h3>' +
+                            '<p>Prêt à être lancé</p>' +
+                        '</div>' +
+                        '<button class="launch-btn">Start Game</button>' +
+                    '</div>';
+
+                libraryContainer.appendChild(gameCard);
+            }
+        };
+
+        // Gestion de la création et des détails des Cups (avec Leaderboard dynamique)
+        var openCreateModalBtn = document.getElementById('open-create-cup-modal');
+        var createCupModal = document.getElementById('create-cup-modal');
+        var closeCreateModal = document.getElementById('close-create-modal');
+        var confirmCreateCup = document.getElementById('confirm-create-cup');
+        
+        var inputCupName = document.getElementById('input-cup-name');
+        var inputCupTime = document.getElementById('input-cup-time');
+        var inputCupDuration = document.getElementById('input-cup-duration');
+
+        var triggerFileBtn = document.getElementById('trigger-file-btn');
+        var cupImageFile = document.getElementById('cup-image-file');
+        var selectedFileName = document.getElementById('selected-file-name');
+
+        var cupsContainer = document.getElementById('cups-container');
+        var emptyCupsState = document.getElementById('empty-cups-state');
+        
+        var cupDetailsModal = document.getElementById('cup-details-modal');
+        var closeCupModal = document.getElementById('close-cup-modal');
+        var modalCupTitle = document.getElementById('modal-cup-title');
+        var modalParticipantsList = document.getElementById('modal-participants-list');
+        var newParticipantInput = document.getElementById('new-participant-input');
+        var addParticipantBtn = document.getElementById('add-participant-btn');
+
+        var cupImageObjUrl = "";
+        var activeCupData = null; // Stocke les données de la cup actuellement ouverte
+
+        triggerFileBtn.onclick = function() {
+            cupImageFile.click();
+        };
+
+        cupImageFile.onchange = function(event) {
+            var file = event.target.files[0];
+            if (file) {
+                cupImageObjUrl = URL.createObjectURL(file);
+                selectedFileName.textContent = file.name;
+                selectedFileName.style.color = "#3b82f6";
+            }
+        };
+
+        openCreateModalBtn.onclick = function() {
+            inputCupName.value = "";
+            inputCupTime.value = "";
+            cupImageObjUrl = "";
+            selectedFileName.textContent = "Aucune image sélectionnée";
+            selectedFileName.style.color = "var(--text-muted)";
+            createCupModal.style.display = 'flex';
+        };
+
+        closeCreateModal.onclick = function() {
+            createCupModal.style.display = 'none';
+        };
+
+        closeCupModal.onclick = function() {
+            cupDetailsModal.style.display = 'none';
+        };
+
+        confirmCreateCup.onclick = function() {
+            var cupName = inputCupName.value.trim();
+            var cupTimeRaw = inputCupTime.value;
+
+            if (cupName === "" || cupTimeRaw === "") {
+                alert("Veuillez remplir le nom et l'heure de la Cup !");
+                return;
+            }
+
+            var dateObj = new Date(cupTimeRaw);
+            var dateFormatted = dateObj.toLocaleDateString() + ' | ' + dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            if (emptyCupsState) {
+                emptyCupsState.remove();
+            }
+
+            var username = localStorage.getItem('stellar_username') || 'Moi';
+
+            // Objet représentant la Cup et ses participants (Leaderboard)
+            var cupObj = {
+                name: cupName,
+                participants: [
+                    { name: username, score: 0 }
+                ]
+            };
+
+            var cupCard = document.createElement('div');
+            cupCard.className = 'cup-card';
+            if (cupImageObjUrl !== "") {
+                cupCard.style.backgroundImage = 'url("' + cupImageObjUrl + '")';
+            }
+            cupCard.innerHTML = 
+                '<div class="cup-card-content">' +
+                    '<div class="cup-info">' +
+                        '<h3>' + cupName + '</h3>' +
+                        '<p>' + dateFormatted + '</p>' +
+                    '</div>' +
+                    '<button class="cup-action-btn view-details-btn">Voir détails & Leaderboard</button>' +
+                '</div>';
+
+            var detailsBtn = cupCard.querySelector('.view-details-btn');
+            detailsBtn.onclick = function() {
+                activeCupData = cupObj;
+                renderLeaderboard();
+                cupDetailsModal.style.display = 'flex';
+            };
+
+            cupsContainer.appendChild(cupCard);
+            createCupModal.style.display = 'none';
+        };
+
+        // Fonction pour afficher et trier le leaderboard (du plus grand score au plus petit)
+        function renderLeaderboard() {
+            if (!activeCupData) return;
+            modalCupTitle.textContent = "🏆 " + activeCupData.name;
+            
+            // Tri décroissant par score
+            activeCupData.participants.sort(function(a, b) {
+                return b.score - a.score;
+            });
+
+            modalParticipantsList.innerHTML = "";
+            
+            if (activeCupData.participants.length === 0) {
+                modalParticipantsList.innerHTML = '<div style="color:var(--text-muted); font-size:13px; text-align:center; padding:10px;">Aucun participant pour le moment.</div>';
+                return;
+            }
+
+            for (let i = 0; i < activeCupData.participants.length; i++) {
+                let p = activeCupData.participants[i];
+                let row = document.createElement('div');
+                row.className = 'participant-row';
+                row.innerHTML = 
+                    '<div class="participant-info">' +
+                        '<span class="participant-rank">#' + (i + 1) + '</span>' +
+                        '<span>' + p.name + '</span>' +
+                    '</div>' +
+                    '<div class="participant-score-controls">' +
+                        '<button class="score-btn minus-btn">-</button>' +
+                        '<span class="score-badge">' + p.score + ' pts</span>' +
+                        '<button class="score-btn plus-btn">+</button>' +
+                    '</div>';
+
+                let minusBtn = row.querySelector('.minus-btn');
+                let plusBtn = row.querySelector('.plus-btn');
+
+                plusBtn.onclick = function() {
+                    p.score += 1;
+                    renderLeaderboard();
+                };
+
+                minusBtn.onclick = function() {
+                    if (p.score > 0) {
+                        p.score -= 1;
+                        renderLeaderboard();
+                    }
+                };
+
+                modalParticipantsList.appendChild(row);
+            }
+        }
+
+        // Ajouter un nouveau participant depuis la modale
+        addParticipantBtn.onclick = function() {
+            var name = newParticipantInput.value.trim();
+            if (name !== "" && activeCupData) {
+                activeCupData.participants.push({ name: name, score: 0 });
+                newParticipantInput.value = "";
+                renderLeaderboard();
+            }
+        };
+    </script>
+</body>
+</html>
